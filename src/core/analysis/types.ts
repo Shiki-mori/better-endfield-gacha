@@ -132,6 +132,8 @@ export interface AccountAnalysis {
   accountKey: string;
   generatedAt: number;
   overview: Record<Tab, TabOverview>;
+  /** 限定角色池截至最近一次非免费 UP 的非免费抽数 / 非免费 UP 次数。 */
+  specialAvgCostPerUp?: number | null;
   global?: AccountGlobalSummary;
   groups: PoolGroup[]; // 已按 lastTs “新 → 旧”排序；前端按 group.tab 过滤
   notes: string[]; // 例如“某池 UP 信息缺失，未判定歪”

@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PoolGroup, SixStarHit } from "../src/web/api/types.js";
+import type { AccountAnalysis, PoolGroup, SixStarHit } from "../src/web/api/types.js";
 import { HitRow } from "../src/web/components/HitRow.js";
 import { PendingRow } from "../src/web/components/PendingRow.js";
 import { PoolSection } from "../src/web/components/PoolSection.js";
+import { SummaryCards } from "../src/web/components/SummaryCards.js";
 import {
   barWidth,
   deriveCostSummary,
   deriveGlobalSummary,
+  deriveUiCards,
   fmtCompactCost,
   fmtMonthDay,
   fmtRelativeTime,
@@ -78,6 +80,25 @@ function makeGroup(overrides: Partial<PoolGroup> = {}): PoolGroup {
 }
 
 describe("bar helpers", () => {
+  it("shows the new UP average only on the limited card and preserves a missing paid UP", () => {
+    const overview = { total: 50, count6: 1, offBanner: 0, upCount: 1, avgPity6: 40, avgCostPerUp: 50, badges: [], luckCounts: { ou: 0, fei: 0 } };
+    const analysis: AccountAnalysis = {
+      accountKey: "test",
+      generatedAt: 1,
+      overview: { limited: overview, weapon: overview, standard: overview, beginner: overview },
+      groups: [makeGroup(), makeGroup({ key: "weapon:w1", kind: "weapon", tab: "weapon", poolType: "special" })],
+      notes: [],
+      specialAvgCostPerUp: 99.4,
+    };
+    const cards = deriveUiCards(analysis);
+    render(<SummaryCards cards={cards} globalSummary={deriveGlobalSummary(analysis)} activeTab="special" onSelectTab={() => {}} />);
+    expect(screen.getByText("99.4")).toBeTruthy();
+    expect(cards.find((card) => card.tab === "weapon")?.rightValue).toBe(50);
+    expect(deriveUiCards({ ...analysis, specialAvgCostPerUp: null })[0]?.rightValue).toBeNull();
+    expect(deriveUiCards({ ...analysis, groups: [], specialAvgCostPerUp: null })[0]?.rightValue).toBeNull();
+    expect(deriveUiCards({ ...analysis, specialAvgCostPerUp: undefined })[0]?.rightValue).toBe(50);
+  });
+
   it("computes barWidth with 70-capped scaling, 14% floor, and 100% cap", () => {
     expect(barWidth(0, 80)).toBe(14);
     expect(barWidth(5, 80)).toBe(14);

@@ -60,10 +60,12 @@ export function deriveUiCards(analysis: AccountAnalysis): UiStatCard[] {
 
   return UI_TAB_META.map((meta) => {
     const gs = analysis.groups.filter((g) => groupMatchesUiTab(g, meta.tab) && g.total > 0);
+    const specialAverage = meta.tab === "special" ? analysis.specialAvgCostPerUp : undefined;
     if (!hasGroups) {
       if (meta.tab === "special") {
         const ov = analysis.overview.limited;
-        return { ...meta, total: ov.total, count6: ov.count6, offBanner: ov.offBanner, upCount: ov.upCount, rightLabel: "UP平均", rightValue: ov.avgCostPerUp, showMiss: true };
+        const rightValue = specialAverage === undefined ? ov.avgCostPerUp : specialAverage;
+        return { ...meta, total: ov.total, count6: ov.count6, offBanner: ov.offBanner, upCount: ov.upCount, rightLabel: "UP平均", rightValue, showMiss: true };
       }
       if (meta.tab === "weapon") {
         const ov = analysis.overview.weapon;
@@ -86,6 +88,7 @@ export function deriveUiCards(analysis: AccountAnalysis): UiStatCard[] {
     const withUp = gs.filter((g) => g.hits.some((h) => h.isUp === true));
     const upsInWithUp = withUp.reduce((s, g) => s + g.hits.filter((h) => h.isUp === true).length, 0);
     const avgCostPerUp = upsInWithUp > 0 ? round1(withUp.reduce((s, g) => s + g.paid, 0) / upsInWithUp) : null;
+    const upAverage = specialAverage === undefined ? avgCostPerUp : specialAverage;
 
     return {
       ...meta,
@@ -94,7 +97,7 @@ export function deriveUiCards(analysis: AccountAnalysis): UiStatCard[] {
       offBanner,
       upCount,
       rightLabel: meta.showMiss ? "UP平均" : "六星平均",
-      rightValue: meta.showMiss ? avgCostPerUp : avgPity6,
+      rightValue: meta.showMiss ? upAverage : avgPity6,
     };
   });
 }

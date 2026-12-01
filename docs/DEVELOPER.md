@@ -76,6 +76,8 @@ Web UI (src/web) ──[X-BEG-Key]──► Server (src/server, 127.0.0.1) ─�
 - **路线 A**：优先 `U8Store.pick` 复用 `u8-cache.json` 中已验证 `u8_token` → `queryRoleList` → `syncAccount` → `u8Store.touch`；仅在 `40100`（或非 `101` `RoleQueryError`）时清除旧条目并回源 `discoverCacheLocations` → `BlockfileCache.entries()` → `collectCredentials` → `pickBestCredential` → `u8Store.save`。
 - **路线 B**：`qrCreate/qrPollStatus/qrExchange` 或 `parseHyTokenInput` → `grantOAuth` → `listBindings` →（按外层 `binding.uid`）`u8TokenByUid` → `queryRoleList`（失败时回退 `binding.roles[0]`）→ `syncAccount`。
 
+- **限定卡片的 UP 平均**：分析响应的 `specialAvgCostPerUp` 按时间顺序统计限定角色池的非免费抽数，截止至最近一次非免费 UP，除以非免费 UP 次数并保留一位小数。未出非免费 UP 时返回 `null`。`deriveUiCards` 在「限定」卡片使用该字段，旧响应缺少该字段时沿用原口径。
+
 ## 4. 模块职责与改动坑位
 
 | 模块 | 职责 | 关键入口 | 改动时的坑 / 不变量 |

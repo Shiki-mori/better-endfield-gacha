@@ -614,6 +614,7 @@ describe("analysis engine (W1)", () => {
       now: 1,
     });
     expect(res.overview.limited.avgCostPerUp).toBe(40);
+    expect(res.specialAvgCostPerUp).toBe(53.3);
     // 池A 60抽(pity=60)，池B垫40抽延续至池C第59抽(pity=40+59=99)，池C第60抽(pity=1) → (60+99+1)/3 = 53.3
     expect(res.overview.limited.avgPity6).toBe(53.3);
 
@@ -629,6 +630,32 @@ describe("analysis engine (W1)", () => {
     });
     expect(up.up6("weponbox_1_0_1")).toEqual({ ids: ["wpn_sword_0006"], known: true });
     expect(up.up6("weaponbox_constant_2")).toEqual({ ids: ["wpn_funnel_0013"], known: true });
+  });
+
+  it("限定 UP 平均跨池累计到最后一个非免费 UP", () => {
+    const records = [
+      mk({ n: 1, rarity: 4, poolId: "sp_no_up" }),
+      mk({ n: 2, rarity: 6, poolId: "sp_no_up", id: "U_NO", kind: "gift_test" }),
+      mk({ n: 3, rarity: 4, poolId: "rerun", poolType: CHAR_RERUN }),
+      mk({ n: 4, rarity: 4, poolId: "joint", poolType: CHAR_JOINT }),
+      mk({ n: 5, rarity: 4, poolId: "weapon", poolType: "special", type: "weapon" }),
+      mk({ n: 6, rarity: 4, poolId: "sp_a" }),
+      mk({ n: 7, rarity: 6, poolId: "sp_a", id: "U_A" }),
+      mk({ n: 8, rarity: 6, poolId: "sp_b", id: "OFF" }),
+      mk({ n: 9, rarity: 6, poolId: "sp_b", id: "U_B" }),
+      mk({ n: 10, rarity: 6, poolId: "sp_b", id: "OFF" }),
+      mk({ n: 11, rarity: 6, poolId: "sp_b", id: "U_B", free: true }),
+      mk({ n: 12, rarity: 4, poolId: "sp_b" }),
+    ];
+    const input = {
+      accountKey: ACC_KEY,
+      records,
+      pools: [pool("sp_no_up", ["U_NO"]), pool("sp_a", ["U_A"]), pool("sp_b", ["U_B"])],
+      rerunChar: [],
+      rerunWeapon: [],
+    };
+    expect(analyzeAccount(input).specialAvgCostPerUp).toBe(2.5);
+    expect(analyzeAccount({ ...input, records: records.slice(-3) }).specialAvgCostPerUp).toBeNull();
   });
 
   it("12. 同周期 5★ 陪跑明细 subHits5 与 pendingSubHits5（含 gift 过滤与跨池继承）", () => {

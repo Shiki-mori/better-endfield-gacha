@@ -2,7 +2,7 @@ import type { GachaRecord, PoolInfo, RerunCount } from "../types.js";
 import { analyzeCharFeed } from "./char.js";
 import { isDraw, tabOf } from "./common.js";
 import { CHAR_BEGINNER, CHAR_STANDARD } from "./config.js";
-import { globalSummaryFor, overviewFor } from "./summary.js";
+import { globalSummaryFor, overviewFor, specialAvgCostPerUp } from "./summary.js";
 import type { AccountAnalysis, PoolGroup, Tab } from "./types.js";
 import { makeUpResolver } from "./up.js";
 import { analyzeWeaponPool } from "./weapon.js";
@@ -76,6 +76,7 @@ export function analyzeAccount(i: AnalyzeInput): AccountAnalysis {
     accountKey: i.accountKey,
     generatedAt: i.now ?? Date.now(),
     overview,
+    specialAvgCostPerUp: specialAvgCostPerUp(i.records, up),
     global: globalSummaryFor(i.records, groups, overview),
     groups,
     notes,

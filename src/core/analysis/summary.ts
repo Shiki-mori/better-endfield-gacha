@@ -1,5 +1,6 @@
 import type { GachaRecord } from "../types.js";
 import { isDraw } from "./common.js";
+import { CHAR_SPECIAL } from "./config.js";
 import { computeRating } from "./rating.js";
 import type {
   AccountGlobalSummary,
@@ -8,6 +9,7 @@ import type {
   Tab,
   TabOverview,
 } from "./types.js";
+import type { UpResolver } from "./up.js";
 
 export { computeRating };
 
@@ -46,6 +48,22 @@ function avgCostPerUp(groups: PoolGroup[]): number | null {
   const ups = withUp.reduce((s, g) => s + g.hits.filter((h) => h.isUp === true).length, 0);
   if (ups === 0) return null;
   return round1(withUp.reduce((s, g) => s + g.paid, 0) / ups);
+}
+
+/** 按时间正序累计限定池非免费抽数，截止到最近一次非免费 UP。 */
+export function specialAvgCostPerUp(records: readonly GachaRecord[], up: UpResolver): number | null {
+  let paidDraws = 0;
+  let paidUpCount = 0;
+  let paidDrawsThroughLastUp = 0;
+  for (const record of records) {
+    if (record.type !== "char" || record.poolType !== CHAR_SPECIAL || record.isFree || !isDraw(record)) continue;
+    paidDraws++;
+    if (record.rarity === 6 && up.up6(record.poolId).ids.includes(record.itemId)) {
+      paidUpCount++;
+      paidDrawsThroughLastUp = paidDraws;
+    }
+  }
+  return paidUpCount > 0 ? round1(paidDrawsThroughLastUp / paidUpCount) : null;
 }
 
 /** 十连批次：同 (poolId, gachaTs, isFree) 且恰 10 条 */
